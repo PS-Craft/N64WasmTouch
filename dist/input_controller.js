@@ -101,7 +101,8 @@ class InputController {
     {
         if (this.touch) return;
         this.touch = new TouchControls({
-            onMenu: () => window["myApp"].showMobileMenu()
+            onMenu: () => window["myApp"].showMobileMenu(),
+            onFirstTouch: () => window["myApp"].unlockAudio()
         });
         this.touch.mount(document.getElementById(layerId), document.getElementById(canvasBoxId));
 

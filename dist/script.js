@@ -55,13 +55,11 @@ class MyClass {
             flaName: '',
             swapSticks: false,
             mouseMode: false,
-            useZasCMobile: false, //used for starcraft mobile
             showFPS: true,
             invert2P: false,
             invert3P: false,
             invert4P: false,
             disableAudioSync: true,
-            hadNipple: false,
             hadFullscreen: false,
             forceAngry: false,
             ricePlugin: false,
@@ -820,6 +818,7 @@ class MyClass {
     }
 
     loadStateLocal(){
+        myClass.hideMobileMenu();
         console.log('loadStateLocal');
         myClass.loadFromDatabase();
     }
@@ -1235,6 +1234,14 @@ class MyClass {
         bind('tcHaptics', 'haptics', true);
         bind('tcFloating', 'floatingStick', true);
         bind('tcHidden', 'hidden', true);
+    }
+
+    //iOS suspends the AudioContext until a user gesture; the emulator is clocked by audio, so resume on touch
+    unlockAudio() {
+        try {
+            let c = this.audioContext;
+            if (c && c.state !== 'running') c.resume().catch(() => { });
+        } catch (e) { }
     }
 
     showMobileMenu() {

@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is wrong with the touch controls or the web app
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach ROMs or link to them. Emulation-core bugs (graphics, audio, compatibility) are best reported upstream at nbarkhina/n64wasm.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open the page\n2. Load a game\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: iPad Pro 11" (M2), iPadOS 17.5
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Safari 17.5 / Home Screen web app / Chrome 126
+    validations:
+      required: true
+  - type: dropdown
+    id: orientation
+    attributes:
+      label: Orientation
+      options: [Landscape, Portrait, Both]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console output

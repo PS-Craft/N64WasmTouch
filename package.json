@@ -1,0 +1,16 @@
+{
+  "name": "n64wasm-touch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "N64 Wasm with Delta-style on-screen touch controls for iPad and mobile browsers",
+  "license": "MIT",
+  "scripts": {
+    "serve": "python3 -m http.server 8080 -d dist",
+    "serve:npx": "npx http-server dist -p 8080 -c-1",
+    "check": "for f in dist/*.js; do case \"$f\" in dist/n64wasm.js) ;; *) node --check \"$f\" || exit 1;; esac; done",
+    "test": "node --test tests/*.nodetest.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

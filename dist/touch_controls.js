@@ -22,7 +22,7 @@
 
     var DEFAULTS = {
         opacity: 0.6,       // 0.2 - 1
-        scale: 1,           // 0.7 - 1.4
+        scale: 1,           // 0.7 - 1.2
         haptics: true,
         floatingStick: false,
         hidden: false       // user choice: hide the on-screen controls
@@ -95,7 +95,8 @@
         var u, cw, ch, cTop, cLeft;
 
         if (land) {
-            u = clamp(H * 0.085, 30, 80) * scale;
+            u = Math.min(clamp(H * 0.078, 30, 80) * scale, (by - ty) / 11.8, (ex - sx) / 14);
+            u = Math.max(u, 18);
             cw = Math.min(W, H * ASPECT);
             ch = cw / ASPECT;
             cLeft = (W - cw) / 2;
@@ -128,8 +129,8 @@
             cTop = ty;
             var areaTop = cTop + ch;
             var areaH = Math.max(1, by - areaTop);
-            u = Math.min(W / 11.2, areaH / 8.9) * scale;
-            u = Math.max(u, 28);
+            u = Math.min(W / 11.2, areaH / 8.9) * Math.min(scale, 1);
+            u = Math.max(u, 18);
             g.u = u;
             g.canvas = { left: cLeft, top: cTop, width: cw, height: ch };
 
@@ -159,6 +160,7 @@
     function TouchControls(opts) {
         opts = opts || {};
         this.onMenu = opts.onMenu || function () { };
+        this.onFirstTouch = opts.onFirstTouch || null;
         this.settings = {};
         for (var k in DEFAULTS) this.settings[k] = DEFAULTS[k];
         this._loadSettings();
@@ -184,7 +186,7 @@
             if (!raw) return;
             var parsed = JSON.parse(raw);
             if (typeof parsed.opacity === 'number') this.settings.opacity = clamp(parsed.opacity, 0.2, 1);
-            if (typeof parsed.scale === 'number') this.settings.scale = clamp(parsed.scale, 0.7, 1.4);
+            if (typeof parsed.scale === 'number') this.settings.scale = clamp(parsed.scale, 0.7, 1.2);
             if (typeof parsed.haptics === 'boolean') this.settings.haptics = parsed.haptics;
             if (typeof parsed.floatingStick === 'boolean') this.settings.floatingStick = parsed.floatingStick;
             if (typeof parsed.hidden === 'boolean') this.settings.hidden = parsed.hidden;
@@ -198,7 +200,7 @@
     TouchControls.prototype.setSetting = function (name, value) {
         if (!(name in DEFAULTS)) return;
         if (name === 'opacity') value = clamp(Number(value), 0.2, 1);
-        if (name === 'scale') value = clamp(Number(value), 0.7, 1.4);
+        if (name === 'scale') value = clamp(Number(value), 0.7, 1.2);
         if (typeof DEFAULTS[name] === 'boolean') value = !!value;
         this.settings[name] = value;
         this._saveSettings();
@@ -338,6 +340,8 @@
     TouchControls.prototype.layout = function () {
         if (!this.mounted) return;
         var W = global.innerWidth, H = global.innerHeight;
+        if (this.pointers.size && (this._lw !== W || this._lh !== H)) this.releaseAll(); // geometry changed under a finger
+        this._lw = W; this._lh = H;
         var g = computeLayout(W, H, this._readSafeArea(), this.settings.scale);
         this.geo = g;
         var els = this.els, u = g.u;
@@ -398,7 +402,9 @@
 
     TouchControls.prototype._onDown = function (e) {
         if (this.menuOpen || !this.geo) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
+        if (this.onFirstTouch) { try { this.onFirstTouch(); } catch (err) { } }
         if (this.pointers.has(e.pointerId)) return;
         var hidden = this.layer.classList.contains('tc-hidden');
         var x = e.clientX, y = e.clientY, g = this.geo;
@@ -413,6 +419,14 @@
             return;
         }
 
+        var st0 = g.stick;
+        if (this.stickPointer === null && Math.hypot(x - st0.cx, y - st0.cy) <= st0.R * 1.1) {
+            p.kind = 'stick';
+            this.stickPointer = e.pointerId;
+            this._haptic();
+            this._updateStick(x, y);
+            return;
+        }
         var hit = pickButtons(g.shapes, x, y, g.u * 0.3);
         if (hit.length) {
             p.kind = 'btn';
@@ -452,7 +466,7 @@
         else if (p.kind === 'dpad') this._updateDpad(e.pointerId, p, x, y);
         else if (p.kind === 'btn' || p.kind === 'none') {
             if (this.layer.classList.contains('tc-hidden')) return;
-            var hit = pickButtons(g.shapes, x, y, g.u * 0.3);
+            var hit = pickButtons(g.shapes, x, y, g.u * 0.3).filter(function (k) { return k !== 'menu'; });
             // a finger that slides off every button releases them; sliding onto one presses it
             p.kind = hit.length ? 'btn' : 'none';
             this._assign(e.pointerId, hit);
@@ -558,7 +572,7 @@
         this.releaseAll();
         this.menuOpen = true;
         this._haptic();
-        try { this.onMenu(); } catch (e) { console.error(e); }
+        try { this.onMenu(); } catch (e) { console.error(e); this.menuOpen = false; }
     };
 
     /** Call when the in-game menu panel closes. */

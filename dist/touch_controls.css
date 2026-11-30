@@ -115,39 +115,36 @@ html.tc-active, html.tc-active body {
     filter: brightness(1.35);
 }
 
-/* d-pad */
+/* d-pad: opaque pieces; the whole pad fades as one group via .tc-dpad opacity, so no seams */
 .tc-dpad .tc-arm, .tc-dpad .tc-hub {
     position: absolute;
-    background: rgba(40, 40, 46, 0.62);
-    border: 2px solid rgba(255, 255, 255, 0.55);
     box-sizing: border-box;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    background: #34343c;
+    border: 2px solid rgba(255, 255, 255, 0.6);
     transition: background-color 60ms linear;
 }
 .tc-arm-up { border-radius: 14px 14px 4px 4px; }
 .tc-arm-down { border-radius: 4px 4px 14px 14px; }
 .tc-arm-left { border-radius: 14px 4px 4px 14px; }
 .tc-arm-right { border-radius: 4px 14px 14px 4px; }
-.tc-hub {
-    left: 50%;
-    top: 50%;
-    width: 30%;
-    height: 30%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    border: none !important;
-    box-shadow: none !important;
-    background: rgba(255, 255, 255, 0.12) !important;
+.tc-dpad .tc-hub {            /* covers the arm overlap so the cross reads as one piece */
+    left: 33%;
+    top: 33%;
+    width: 34%;
+    height: 34%;
+    border: none;
+    border-radius: 3px;
+    z-index: 1;
 }
-.tc-arm.on { background: rgba(255, 255, 255, 0.62); border-color: #fff; }
+.tc-dpad { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)); }
+.tc-dpad .tc-arm.on { background: #8e8e9c; border-color: #fff; }
 .tc-dpad:has(.tc-arm.on) { opacity: min(1, calc(var(--tc-o) + 0.3)); }
 
 /* analog stick */
 .tc-stick-base {
     border-radius: 50%;
     background: radial-gradient(circle at 50% 45%, rgba(30, 30, 36, 0.5), rgba(30, 30, 36, 0.72));
-    border: 2px solid rgba(255, 255, 255, 0.5);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 2px 8px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 .tc-stick-base.on { opacity: min(1, calc(var(--tc-o) + 0.25)); }
 .tc-stick-thumb {

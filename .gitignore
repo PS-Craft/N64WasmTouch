@@ -1,0 +1,22 @@
+node_modules/
+test-results/
+playwright-report/
+playwright/.cache/
+npm-debug.log*
+
+# Never commit ROMs
+roms/
+dist/roms/
+*.z64
+*.n64
+*.v64
+*.rom
+*.zip
+!dist/assets.zip
+
+# Build leftovers / OS / editor
+*.o
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

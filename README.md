@@ -1,76 +1,109 @@
-# N64 Wasm
-Thanks for checking out N64 Wasm! An N64 emulator that runs in the browser. It is a port of the excellent RetroArch ParaLLEl Core to WebAssembly. This project started because I wanted to have a well playing open-source N64 emulator designed for the web. I also wanted to learn OpenGL and this was a good way to dive in. Game compatibility is decent with a good portion of the 3D games playable and at full speed on a mid-range computer. Also works on the iPhone 13 and Xbox Series X Browser.
+# N64 Wasm Touch
 
-Supports the following features -
-- Gamepad Support (Xbox and PS4 Controller tested)
-- Button and Keyboard Remapping
-- Save States and SRAM
-  - They save in your browser so you can close and come back later
-- Import/Export Save Files (see settings.js)
-- Zoom Controls
-- Full Screen
-- Dark Mode
-- Audio Support
-- Cloud Save States (Host your own server)
-- Multiple Controller Support
-- Mobile Controls
-- Gameshark Codes
-- Software Renderer Option
-- Mouse Controls
+An N64 emulator that runs in the browser, with **Delta-style on-screen touch controls** for iPad, iPhone and Android.
 
+> **Credit where it is due:** this project is a 1:1 copy of [**nbarkhina/n64wasm**](https://github.com/nbarkhina/n64wasm) by Neil Barkhina (MIT), a WebAssembly port of the RetroArch ParaLLEl N64 core. All the emulation work is his. This fork only adds the touch controls, tests, docs and hosting setup. See [docs/UPSTREAM.md](docs/UPSTREAM.md).
 
-You can try it here: https://www.neilb.net/n64wasm/
+## Features
 
-# Build Instructions
-I used WSL on Windows but any Linux environment would work as well. First Install Emscripten version 2.0.7
-- create a folder somewhere in your environment to install emscripten
-- git clone https://github.com/emscripten-core/emsdk.git
-- cd emsdk
-- ./emsdk install 2.0.7
-- ./emsdk activate 2.0.7
-- source ./emsdk_env.sh
-- navigate back to the code folder in the N64Wasm repo
-- run `make`
-- the updated `n64wasm.js` and `n64wasm.wasm` files will now be inside the `dist\` folder
-- now serve the contents of the `dist\` folder from your webserver
+Touch controls (new in this fork):
 
-Another way you can easily build the app is by using a preconfigured environment via  GitHub Codespaces. This repo has a dev container configuration which will already have all the required build tools installed.
-- click the green "Code" button in this repo 
-- then click the "Create codespace on master" button
-- after it finishes provisioning run `make`
+- Analog stick, fixed or floating
+- 8-way D-pad
+- A / B, C-button diamond, L / R / Z and Start
+- True multi-touch; slide a finger between buttons
+- Haptic feedback where supported
+- Settings for opacity, size, floating stick and hiding the controls
+- iPad landscape and portrait layouts, safe-area aware
+- Add to Home Screen for a full-screen, app-like experience
+- Controls hide automatically when a gamepad is connected
 
-# Hosting
-This emulator supports hosting the app yourself with your own rom list. Create a folder called `roms` in the dist\ folder and copy them there. Then go into `romlist.js` and uncomment the code and populate the paths and names of your roms.
+Everything from upstream is still there: gamepad support, button and keyboard remapping, save states and SRAM, import/export of saves, zoom, full screen, dark mode, audio, cloud save states (self-hosted), multiple controllers, Gameshark codes, software renderer option and mouse controls.
+
+## Screenshots
+
+Screenshots will go into [`docs/img`](docs/img).
+
+## Quick start
+
+```sh
+git clone https://github.com/PS-Craft/N64WasmTouch.git
+cd N64WasmTouch
+npm run serve        # python3 -m http.server -d dist 8080
+```
+
+Open http://localhost:8080, then load a ROM file you own. On a touch device the controls appear automatically. No build step is needed; the WebAssembly core is prebuilt in `dist/`.
+
+## Hosting
+
+Any static host works: serve the contents of `dist/`. To host your own ROM list, create `dist/roms/`, copy your ROMs there and edit `dist/romlist.js`:
 
 ```javascript
-
 var ROMLIST = [
     {url:"roms/rom1.z64",title:"Game 1"},
     {url:"roms/rom2.v64",title:"Game 2"},
-    {url:"roms/rom3.v64",title:"Game 3"},
 ];
-
 ```
-This will then display a dropdown on the UI to select a game. You can also enable Cloud Save States with some additional configuration. See this [README](server/README.md) for information on how to set that up.
 
+Cloud save states need extra configuration, see [server/README.md](server/README.md).
 
-# Windows Version
-If you want to actually do debugging you will want to get the Windows version working on your machine. Debugging in WebAssembly is practically non-existant other than logging print statements. I did all of my debugging and testing using the Windows version with Visual Studio 2019 and then would compile the web version with Emscripten. Make sure you are on a computer that has a graphics card which supports OpenGL.
+### GitHub Pages
 
-- To get it up and running open up the N64_Wasm.vcxproj file in notepad and update the paths
-  - update all the paths for the includes and libraries to where these are on your machine
-  - the ones referencing the code folders should be where your source code is
-  - now you can open up N64_Wasm.vcxproj using Visual Studio 2019
-- Get the Libraries and headers for the following
-  - the actual versions could vary but these were the ones I used
-  - SDL2 - version 2.0.14
-  - SDL2 Image - version 2.0.5
-  - SDL2 TTF - version 2.0.15
-  - GLEW - version 2.2.0
-- Copy a rom to your working directory
-  - and replace the name of that rom in mymain.cpp
-  - `sprintf(rom_name, "%s", "game.z64");`
-- Note - running in Release mode runs much faster than in Debug though you won't be able to set breakpoints
+The workflow in `.github/workflows/pages.yml` deploys `dist/` on every push to `main` or `master`. Enable it once:
 
-# References
-- ParaLLEl N64 Core https://github.com/libretro/parallel-n64
+1. Repository **Settings -> Pages**
+2. **Source: GitHub Actions**
+
+The site will be at `https://ps-craft.github.io/N64WasmTouch/`. Do not put ROMs in a public repository.
+
+## iPad tips
+
+- Open the page in Safari, tap Share, then **Add to Home Screen**. Launch it from the icon to play full screen without browser bars.
+- Both orientations work; landscape overlays the controls on the picture, portrait puts them below it.
+- Open the pause menu (button at the top center) to change opacity, size, haptics or the floating stick.
+- Haptics depend on iOS/iPadOS support and may be unavailable in some browsers.
+- Bluetooth gamepads work too; the on-screen controls hide while one is connected.
+
+More in [docs/TOUCH_CONTROLS.md](docs/TOUCH_CONTROLS.md).
+
+## Build from source
+
+Only needed if you change the C++ core in `code/`. I used WSL on Windows but any Linux works. Install Emscripten 2.0.7:
+
+```sh
+git clone https://github.com/emscripten-core/emsdk.git
+cd emsdk
+./emsdk install 2.0.7
+./emsdk activate 2.0.7
+source ./emsdk_env.sh
+cd /path/to/N64WasmTouch/code
+make
+```
+
+The updated `n64wasm.js` and `n64wasm.wasm` land in `dist/`. Alternatively use GitHub Codespaces: the dev container has all tools installed; click **Code -> Create codespace**, then run `make`.
+
+## Tests
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+## Windows version
+
+For real debugging, the upstream author used a Windows build with Visual Studio 2019 (`N64_Wasm.vcxproj`; SDL2 2.0.14, SDL2_image 2.0.5, SDL2_ttf 2.0.15, GLEW 2.2.0; set the ROM name in `mymain.cpp`; Release mode is much faster). Details are in the [upstream README](https://github.com/nbarkhina/n64wasm#windows-version).
+
+## Legal
+
+No ROMs or BIOS files are included or distributed. You must supply your own, legally obtained game dumps. Nintendo 64 is a trademark of Nintendo; this project is not affiliated with or endorsed by Nintendo.
+
+## References
+
+- ParaLLEl N64 core: https://github.com/libretro/parallel-n64
+- Upstream project: https://github.com/nbarkhina/n64wasm
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md), changes: [CHANGELOG.md](CHANGELOG.md), security: [SECURITY.md](SECURITY.md)
+
+## License
+
+MIT. Copyright (c) 2021 Neil Barkhina, (c) 2026 PS-Craft. See [LICENSE](LICENSE).

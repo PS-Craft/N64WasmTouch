@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#23262e"/><stop offset="1" stop-color="#0d0e12"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a91a0"/><stop offset="1" stop-color="#5d6371"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- three-handle gamepad body -->
+  <path d="M96 176h320c26 0 44 20 50 50l22 110c6 30-10 56-40 56-22 0-36-12-46-34l-18-40c-6-12-14-18-28-18H156c-14 0-22 6-28 18l-18 40c-10 22-24 34-46 34-30 0-46-26-40-56l22-110c6-30 24-50 50-50z" transform="translate(-4 -8) scale(.99 .99) translate(3 3)" fill="url(#body)" stroke="#1a1c22" stroke-width="6"/>
+  <!-- d-pad -->
+  <path d="M130 236h22v22h22v22h-22v22h-22v-22h-22v-22h22z" fill="#14161b"/>
+  <!-- analog stick -->
+  <circle cx="256" cy="300" r="26" fill="#14161b"/>
+  <circle cx="256" cy="300" r="16" fill="#555b69"/>
+  <!-- face buttons -->
+  <circle cx="368" cy="258" r="16" fill="#2f7bf0"/>
+  <circle cx="338" cy="286" r="16" fill="#2fbf5a"/>
+  <circle cx="398" cy="286" r="16" fill="#f5c518"/>
+  <circle cx="368" cy="314" r="16" fill="#e8403a"/>
+</svg>
