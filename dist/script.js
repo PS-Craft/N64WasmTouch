@@ -113,7 +113,6 @@ class MyClass {
         rivets.bind(document.getElementById('loginModal'), { data: this.rivetsData });
         rivets.bind(document.getElementById('buttonsModal'), { data: this.rivetsData });
         rivets.bind(document.getElementById('lblError'), { data: this.rivetsData });
-        rivets.bind(document.getElementById('mobileBottomPanel'), { data: this.rivetsData });
         rivets.bind(document.getElementById('mobileButtons'), { data: this.rivetsData });
         
         
@@ -187,8 +186,15 @@ class MyClass {
     }
 
     detectMobile(){
-        let isIphone = navigator.userAgent.toLocaleLowerCase().includes('iphone');
-        let isIpad = navigator.userAgent.toLocaleLowerCase().includes('ipad');
+        let ua = navigator.userAgent.toLocaleLowerCase();
+        let isIphone = ua.includes('iphone');
+        //iPadOS 13+ reports itself as a Mac - tell it apart by multi-touch support
+        let isIpad = ua.includes('ipad') || (ua.includes('macintosh') && navigator.maxTouchPoints > 1);
+        let isCoarse = false;
+        try {
+            isCoarse = window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(hover: none)').matches;
+        } catch (e) { }
+
         if (isIphone || isIpad)
         {
             this.iosMode = true;
@@ -198,13 +204,10 @@ class MyClass {
                 iosVersion = iosVersion.substring(0, iosVersion.indexOf('_'));
                 this.iosVersion = parseInt(iosVersion);
             } catch (err) { }
-
-            //don't need this anymore
-            // if (this.iosVersion > 15) {
-            //     this.rivetsData.iosShowWarning = true;
-            // }
         }
-        if (window.innerWidth < 600 || isIphone)
+
+        //phones, iPads and other touch-first tablets get the on-screen controller
+        if (window.innerWidth < 600 || isIphone || isIpad || isCoarse)
             this.mobileMode = true;
         else
             this.mobileMode = false;
@@ -646,6 +649,8 @@ class MyClass {
     }
 
     resizeCanvas() {
+        //in touch mode TouchControls.layout() sizes the canvas
+        if (this.mobileMode && this.rivetsData.inputController.touch) return;
         $('#canvas').width(this.canvasSize);
     }
 
@@ -1197,40 +1202,63 @@ class MyClass {
 
     setupMobileMode() {
 
-        this.canvasSize = window.innerWidth;
-        console.log('canvas size', this.canvasSize);
-
-        $("#btnHideMenu").show();
-        let halfWidth = (window.innerWidth / 2) - 35;
-        document.getElementById("menuDiv").style.left = halfWidth + "px";
-
-        this.rivetsData.inputController.setupMobileControls('divTouchSurface');
-
-        // document.getElementById('body').style['background-color'] = 'white';
-
+        document.documentElement.classList.add('tc-active');
         $("#mobileDiv").show();
         $("#maindiv").hide();
         $("#middleDiv").hide();
         $('#canvas').appendTo("#mobileCanvas");
-
-        document.getElementById('maindiv').classList.remove('container');
-
-        //fixes the small gap between canvas and mobile buttons
         document.getElementById('canvas').style.display = 'block';
+
+        this.rivetsData.inputController.setupMobileControls('tcLayer', 'mobileCanvas');
+        this.bindTouchSettings();
 
         //scroll back to top
         try {
+            window.scrollTo(0, 0);
             document.body.scrollTop = 0; // For Safari
             document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
         } catch (error) { }
     }
 
+    //wires the touch settings in the pause menu to TouchControls
+    bindTouchSettings() {
+        let touch = this.rivetsData.inputController.touch;
+        let s = touch.settings;
+        let bind = (id, prop, isCheck) => {
+            let input = document.getElementById(id);
+            if (!input) return;
+            if (isCheck) input.checked = !!s[prop]; else input.value = s[prop];
+            input.addEventListener('input', () => touch.setSetting(prop, isCheck ? input.checked : parseFloat(input.value)));
+        };
+        bind('tcOpacity', 'opacity', false);
+        bind('tcScale', 'scale', false);
+        bind('tcHaptics', 'haptics', true);
+        bind('tcFloating', 'floatingStick', true);
+        bind('tcHidden', 'hidden', true);
+    }
+
+    showMobileMenu() {
+        $('#mobileButtons').addClass('tc-open');
+    }
+
     hideMobileMenu() {
         if (this.mobileMode)
         {
-            $("#mobileButtons").hide();
-            $('#menuDiv').show();
+            $('#mobileButtons').removeClass('tc-open');
+            let touch = this.rivetsData.inputController.touch;
+            if (touch) touch.menuClosed();
         }
+    }
+
+    fullscreenMobile() {
+        //iPadOS supports the Fullscreen API on the whole page; iPhone does not (use "Add to Home Screen")
+        try {
+            let el = document.documentElement;
+            let fn = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (fn) fn.call(el);
+            else this.showToast && toastr.info('Tip: Share \u2192 Add to Home Screen for full screen');
+        } catch (error) { console.log('full screen failed'); }
+        this.hideMobileMenu();
     }
 
     setFromLocalStorage(localStorageName, rivetsName){

@@ -2,8 +2,18 @@
 <html>
 
 <head>
-    <title>N64 Wasm</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>N64 Wasm Touch</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="N64 emulator in your browser with full touch controls for iPad and mobile (WebAssembly).">
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="N64 Touch">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="touch_controls.css?v=1.0.0">
     <meta name="keywords" content="N64 Emulator, N64 JavaScript Emulator, WebAssembly, HTML5, Nintendo 64">
     <meta charset="UTF-8">
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
@@ -14,7 +24,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.2/dist/FileSaver.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.0/nipplejs.min.js"></script>
+    <script src="touch_controls.js?v=1.0.0"></script>
     <script>
         // This check needs to be at the top in order to avoid the flash when the theme is swapped.
         // If we find the user's system settings theme we default to that
@@ -303,7 +313,7 @@
         </div>
 
         <div class="d-flex justify-content-center card-title mt-4">
-            <a href="https://github.com/nbarkhina/n64wasm" target="_blank" class="github-link">
+            <a href="https://github.com/PS-Craft/N64WasmTouch" target="_blank" rel="noopener" class="github-link">
                 View source on GitHub
                 <div class="github-logo">
                     <svg viewbox="0 0 98 96" class="githubSvg" width="98" height="96" xmlns="http://www.w3.org/2000/svg">
@@ -315,83 +325,43 @@
         
     </div>
 
-    <!-- Mobile UX -->
-    <div id="mobileButtons" style="display: none;text-align: center;padding-top: 20px;padding-bottom: 20px;">
-        <div style="margin-bottom: 10px;">
-            <button class="btn btn-primary mt-2 mb-2" onclick="myApp.newRom()" >New Rom</button>
-            <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary mt-2 mb-2" onclick="myApp.saveCloud()" >Save Cloud</button>
-            <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary mt-2 mb-2" onclick="myApp.loadCloud()" rv-disabled="data.noCloudSave">Load Cloud</button>
-            <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary mt-2 mb-2" onclick="myApp.saveStateLocal()" >Save State</button>
-            <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary mt-2 mb-2" onclick="myApp.loadStateLocal()" rv-disabled="data.noLocalSave" >Load State</button>
-        </div>
-        <span rv-if="data.showDoubleSpeed">
-            <button class="btn btn-success mt-2 mb-2" rv-if="data.doubleSpeed | ev '==true'"
-                onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
-            <button class="btn btn-primary mt-2 mb-2" rv-if="data.doubleSpeed | ev '==false'"
-                onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
-        </span>
-        <button type="button" class="btn btn-primary" onclick="myApp.hideMobileMenu()">
-            Hide
-        </button>
+    <!-- Mobile / touch UX -->
+    <div id="mobileDiv" style="display: none;">
+        <!-- the emulator canvas is moved in here and positioned by TouchControls.layout() -->
+        <div id="mobileCanvas"></div>
+        <!-- on-screen controller: stick, d-pad, A/B, C, L/R/Z, Start, menu (built by touch_controls.js) -->
+        <div id="tcLayer"></div>
     </div>
-    <div id="mobileDiv" style="display: none;height: 100%;">
-        <div id="mobileCanvas">
-    
-        </div>
-    
-        <div id="mobileBottomPanel" style="font-size: 36px;height:100%;text-align: center!important;background: white;">
-            <table style="width: 100%;" cellpadding=0 cellspacing=0>
-                <tr>
-                    <td style="border-right: 1px solid rgb(72,72,72);width:50%;">
-                        <div id="mobileStart" class="start-z-button" rv-class-buttonhold="data.inputController.MobileStart">
-                            Start
-                        </div>
-                    </td>
-                    <td>
-                    <div id="mobileSelect" class="start-z-button" rv-class-buttonhold="data.inputController.MobileSelect">
-                        <span rv-if="data.useZasCMobile | ev '==false'">Z</span>
-                        <span rv-if="data.useZasCMobile | ev '==true'">C (Hold)</span>
-                    </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-right: 1px solid rgb(72,72,72);">
-                        <div id="mobileB" class="b-a-button" rv-class-buttonhold="data.inputController.MobileB">
-                            B
-                        </div>
-                    </td>
-                    <td>
-                        <div id="mobileA" class="b-a-button" rv-class-buttonhold="data.inputController.MobileA">
-                            A
-                        </div>
-                    </td>
-                </tr>
-            </table>
-            <!-- <div style="color: lightgray;height:100%;" id="divTouchSurface">
-                <div style="padding-top: 20px;height: 800px;" id="startDiv">
-                    << Swipe to Move>>
-                </div>
-            </div> -->
-            <div style="margin-left: auto;margin-right: auto;width: 100%;height: 800px;">
-                <div id="divTouchSurface" class="touchsurface">
-                    <div style="padding-top: 20px;" id="startDiv" style="-webkit-touch-callout: none; /* iOS Safari */
-                    -webkit-user-select: none; /* Safari */
-                     -khtml-user-select: none; /* Konqueror HTML */
-                       -moz-user-select: none; /* Old versions of Firefox */
-                        -ms-user-select: none; /* Internet Explorer/Edge */
-                            user-select: none; /* Non-prefixed version, currently
-                                                  supported by Chrome, Edge, Opera and Firefox */">
-                        Virtual Joystick
-                    </div>
-                </div>
+
+    <div id="mobileButtons" role="dialog" aria-label="Menu">
+        <div class="tc-panel">
+            <h2>Game</h2>
+            <div class="tc-actions">
+                <button class="btn btn-primary" onclick="myApp.newRom()">New Rom</button>
+                <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary" onclick="myApp.saveCloud()">Save Cloud</button>
+                <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary" onclick="myApp.loadCloud()" rv-disabled="data.noCloudSave">Load Cloud</button>
+                <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary" onclick="myApp.saveStateLocal()">Save State</button>
+                <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary" onclick="myApp.loadStateLocal()" rv-disabled="data.noLocalSave">Load State</button>
+                <span rv-if="data.showDoubleSpeed">
+                    <button class="btn btn-success" rv-if="data.doubleSpeed | ev '==true'" onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
+                    <button class="btn btn-primary" rv-if="data.doubleSpeed | ev '==false'" onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
+                </span>
+                <button class="btn btn-primary" onclick="myApp.fullscreenMobile()">Full Screen</button>
             </div>
-    
-            <div id="menuDiv"
-                style="opacity: 0.5; background-color: rgba(243,244,244,1);width: 70px;position: absolute; top:0px;left:170px;font-size: 14px;">
-                -MENU-
-            </div>
-    
-    
+
+            <h2>Touch controls</h2>
+            <label class="tc-row"><span>Opacity</span>
+                <input type="range" id="tcOpacity" min="0.2" max="1" step="0.05"></label>
+            <label class="tc-row"><span>Size</span>
+                <input type="range" id="tcScale" min="0.7" max="1.4" step="0.05"></label>
+            <label class="tc-row"><span>Haptic feedback</span>
+                <input type="checkbox" id="tcHaptics"></label>
+            <label class="tc-row"><span>Floating analog stick</span>
+                <input type="checkbox" id="tcFloating"></label>
+            <label class="tc-row"><span>Hide on-screen controls</span>
+                <input type="checkbox" id="tcHidden"></label>
+
+            <button type="button" class="btn btn-success tc-close" onclick="myApp.hideMobileMenu()">Resume</button>
         </div>
     </div>
 
