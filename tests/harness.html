@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="/dist/touch_controls.css">
+<style>body{margin:0;background:#000}
+#fake{width:100%;height:100%;background:repeating-conic-gradient(#335 0 25%,#557 0 50%) 0 0/48px 48px}</style>
+</head><body>
+<div id="mobileDiv"><div id="mobileCanvas"><canvas id="fake" width="640" height="480"></canvas></div><div id="tcLayer"></div></div>
+<script src="/dist/touch_controls.js"></script>
+<script>
+document.documentElement.classList.add('tc-active');
+window.menuCalls = 0;
+window.tc = new TouchControls({onMenu(){ window.menuCalls++; }});
+tc.mount(document.getElementById('tcLayer'), document.getElementById('mobileCanvas'));
+</script></body></html>
