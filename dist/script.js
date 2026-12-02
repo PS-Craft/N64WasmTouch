@@ -4,6 +4,7 @@ class MyClass {
     constructor() {
         this.rom_name = '';
         this.mobileMode = false;
+        this.perf = { underruns: 0, callbacks: 0 };
         this.iosMode = false;
         this.iosVersion = 0;
         this.audioInited = false;
@@ -30,7 +31,6 @@ class MyClass {
             moduleInitializing: true,
             showLogin: false,
             currentFPS: 0,
-            audioSkipCount: 0,
             n64SaveStates: [],
             loggedIn: false,
             noCloudSave: true,
@@ -316,26 +316,15 @@ class MyClass {
 
     }
 
+    //samples available in the ring buffer (positions advance 2 per stereo sample, buffer is 64000 long)
+    audioAvailable(){
+        let d = this.audioWritePosition - this.audioReadPosition;
+        return d >= 0 ? d : d + 64000;
+    }
+
+    //O(1) - this runs on the main thread ~43x per second, the old version looped 1024 times
     hasEnoughSamples(){
-
-        let readPositionTemp = this.audioReadPosition;
-        let enoughSamples = true;
-        for (let sample = 0; sample < AUDIOBUFFSIZE; sample++)
-        {
-            if (this.audioWritePosition != readPositionTemp) {
-                readPositionTemp += 2;
-
-                //wrap back around within the ring buffer
-                if (readPositionTemp == 64000) {
-                    readPositionTemp = 0;
-                }
-            }
-            else {
-                enoughSamples = false;
-            }
-        }
-
-        return enoughSamples;
+        return this.audioAvailable() >= AUDIOBUFFSIZE * 2;
     }
 
     //this method keeps getting called when it needs more audio
@@ -420,24 +409,11 @@ class MyClass {
 
         
         if (hadSkip)
-            this.rivetsData.audioSkipCount++;
+            this.perf.underruns++; //plain field: rivets-observed properties are slower to write
+        this.perf.callbacks++;
 
-        //calculate remaining audio in buffer
-        let audioBufferRemaining = 0;
-        let readPositionTemp = this.audioReadPosition;
-        let writePositionTemp = this.audioWritePosition;
-        for(let i = 0; i < 64000; i++)
-        {
-            if (readPositionTemp != writePositionTemp)
-            {
-                readPositionTemp += 2;
-                audioBufferRemaining += 2;
-
-                if (readPositionTemp == 64000) {
-                    readPositionTemp = 0;
-                }
-            }
-        }
+        //calculate remaining audio in buffer (was a 64000 iteration loop per callback)
+        let audioBufferRemaining = this.audioAvailable();
 
         this.setRemainingAudio(audioBufferRemaining);
         //myClass.showToast("Buffer: " + audioBufferRemaining);
@@ -1209,6 +1185,10 @@ class MyClass {
         document.getElementById('canvas').style.display = 'block';
 
         this.rivetsData.inputController.setupMobileControls('tcLayer', 'mobileCanvas');
+        //menu actions such as "Save State" need the core running to complete, so resume before they run
+        document.getElementById('mobileButtons').addEventListener('click', (e) => {
+            if (e.target.closest && e.target.closest('button')) this.resumeEmulation();
+        }, true);
         this.bindTouchSettings();
 
         //scroll back to top
@@ -1244,14 +1224,48 @@ class MyClass {
         } catch (e) { }
     }
 
+    //optional performance read-out inside the pause menu (helps when reporting lag)
+    startPerfHud() {
+        let box = document.getElementById('tcPerf');
+        if (!box || this.perfTimer) return;
+        let last = { t: performance.now(), u: this.perf.underruns, c: this.perf.callbacks };
+        let tick = () => {
+            let now = performance.now(), dt = (now - last.t) / 1000;
+            let cps = (this.perf.callbacks - last.c) / dt, ups = (this.perf.underruns - last.u) / dt;
+            last = { t: now, u: this.perf.underruns, c: this.perf.callbacks };
+            let mem = (performance.memory && performance.memory.usedJSHeapSize) ? ' \u00b7 JS ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : '';
+            box.textContent = this.audioContext && this.audioContext.state !== 'running' ? 'Paused' : (Math.round(cps) + ' audio ticks/s (43 = full speed) \u00b7 ' + ups.toFixed(1) + ' dropouts/s' + mem);
+        };
+        this.perfTimer = setInterval(tick, 1000);
+        box.textContent = 'Paused';
+    }
+
+    stopPerfHud() {
+        if (this.perfTimer) { clearInterval(this.perfTimer); this.perfTimer = null; }
+    }
+
     showMobileMenu() {
         $('#mobileButtons').addClass('tc-open');
+        this.pauseEmulation();
+        this.startPerfHud();
+    }
+
+    //the core is clocked by the audio callback, so suspending the AudioContext pauses the game
+    //(also stops the main thread from compositing a blurred menu over a running WebGL canvas)
+    pauseEmulation() {
+        try { if (this.audioContext && this.audioContext.state === 'running') this.audioContext.suspend(); } catch (e) { }
+    }
+
+    resumeEmulation() {
+        try { if (this.audioContext && this.audioContext.state !== 'running') this.audioContext.resume().catch(() => { }); } catch (e) { }
     }
 
     hideMobileMenu() {
         if (this.mobileMode)
         {
             $('#mobileButtons').removeClass('tc-open');
+            this.resumeEmulation();
+            this.stopPerfHud();
             let touch = this.rivetsData.inputController.touch;
             if (touch) touch.menuClosed();
         }

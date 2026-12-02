@@ -400,25 +400,20 @@ class InputController {
     }
 
     updateMobileControls(){
-        //touch state is polled once per frame by the emulator
+        //Called by the core once per frame. The core clears all buttons at the start of every frame,
+        //so when nothing is pressed we can skip the JS->WASM string marshalling entirely.
         let t = this.touch ? this.touch.state : null;
-        let on = (touchKey, keyboardFlag) => ((t && t[touchKey]) || keyboardFlag) ? '1' : '0';
+        let kb = this.Key_Action_A || this.Key_Action_B || this.Key_Action_Start || this.Key_Action_Z ||
+            this.Key_Action_CUP || this.Key_Action_CDOWN || this.Key_Action_CLEFT || this.Key_Action_CRIGHT;
+        if (!kb && (!t || (t.mask === 0 && t.vx === 0 && t.vy === 0)))
+            return;
 
-        let mobileString = '';
-        mobileString += on('up', false);     //UP
-        mobileString += on('down', false);   //DOWN
-        mobileString += on('left', false);   //LEFT
-        mobileString += on('right', false);  //RIGHT
-        mobileString += on('a', this.Key_Action_A);
-        mobileString += on('b', this.Key_Action_B);
-        mobileString += on('start', this.Key_Action_Start);
-        mobileString += on('z', this.Key_Action_Z);
-        mobileString += on('l', false);      //L
-        mobileString += on('r', false);      //R
-        mobileString += on('cu', this.Key_Action_CUP);
-        mobileString += on('cd', this.Key_Action_CDOWN);
-        mobileString += on('cl', this.Key_Action_CLEFT);
-        mobileString += on('cr', this.Key_Action_CRIGHT);
+        let on = (touchKey, keyboardFlag) => ((t && t[touchKey]) || keyboardFlag) ? '1' : '0';
+        let mobileString =
+            on('up', false) + on('down', false) + on('left', false) + on('right', false) +
+            on('a', this.Key_Action_A) + on('b', this.Key_Action_B) + on('start', this.Key_Action_Start) + on('z', this.Key_Action_Z) +
+            on('l', false) + on('r', false) +
+            on('cu', this.Key_Action_CUP) + on('cd', this.Key_Action_CDOWN) + on('cl', this.Key_Action_CLEFT) + on('cr', this.Key_Action_CRIGHT);
 
         let vx = t ? t.vx : 0;
         let vy = t ? t.vy : 0;

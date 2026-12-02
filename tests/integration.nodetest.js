@@ -31,14 +31,21 @@ const FAKE_N64WASM = `
   real.cwrap = function (name) {
     return function () {
       var a = Array.prototype.slice.call(arguments);
-      if (name === 'neil_send_mobile_controls') window.__mobile.push({ s: a[0], vx: parseFloat(a[1]), vy: parseFloat(a[2]) });
+      if (name === 'neil_send_mobile_controls') window.__frame = { s: a[0], vx: parseFloat(a[1]), vy: parseFloat(a[2]) };
       else window.__calls.push({ name: name, args: a });
     };
   };
   real.callMain = function (args) {
     window.__mainArgs = args;
     // the real core calls this once per frame from mymain.cpp (EM_ASM)
-    window.__poll = setInterval(function () { window.myApp.rivetsData.inputController.updateMobileControls(); }, 16);
+    // like the real core: all buttons are cleared at the start of every frame, so a frame in which JS made
+    // no call (idle) is an all-released frame
+    window.__poll = setInterval(function () {
+      window.__frame = null;
+      window.myApp.rivetsData.inputController.updateMobileControls();
+      window.__mobile.push(window.__frame || { s: '00000000000000', vx: 0, vy: 0 });
+      if (window.__mobile.length > 600) window.__mobile.splice(0, 300);
+    }, 16);
   };
   // any other _neil_* export is a harmless no-op
   window.Module = new Proxy(real, { get: function (t, k) { if (k in t) return t[k]; if (typeof k === 'string' && k[0] === '_') return function () { return 0; }; return undefined; }, set: function (t, k, v) { t[k] = v; return true; } });
