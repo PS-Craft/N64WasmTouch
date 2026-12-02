@@ -165,7 +165,7 @@
         for (var k in DEFAULTS) this.settings[k] = DEFAULTS[k];
         this._loadSettings();
 
-        this.state = { vx: 0, vy: 0 };
+        this.state = { vx: 0, vy: 0, mask: 0 }; // mask: number of pressed buttons (0 = idle, lets the per-frame poll return early)
         KEYS.forEach(function (key) { this.state[key] = false; }, this);
 
         this.holders = {};            // key -> Set(pointerId)
@@ -243,8 +243,8 @@
             ['l', 'tc-btn tc-pill tc-shoulder', 'L'],
             ['r', 'tc-btn tc-pill tc-shoulder', 'R'],
             ['z', 'tc-btn tc-pill tc-shoulder', 'Z'],
-            ['start', 'tc-btn tc-pill tc-start', 'START'],
-            ['menu', 'tc-btn tc-pill tc-menu', '☰']
+            ['start', 'tc-btn tc-pill tc-start', 'Start'],
+            ['menu', 'tc-btn tc-pill tc-menu', 'Menu']
         ];
         defs.forEach(function (d) {
             var b = el('div', d[1], layer);
@@ -383,6 +383,8 @@
         this._placeStick(g.stick.cx, g.stick.cy);
         var tr = g.stick.thumbR;
         els.stickThumb.style.width = els.stickThumb.style.height = (tr * 2) + 'px';
+        els.stickThumb.style.left = (g.stick.R - tr) + 'px';
+        els.stickThumb.style.top = (g.stick.R - tr) + 'px';
         this._positionThumb(0, 0);
     };
 
@@ -394,8 +396,8 @@
 
     TouchControls.prototype._positionThumb = function (dx, dy) {
         var st = this.geo.stick, t = this.els.stickThumb;
-        t.style.left = (st.R - st.thumbR + dx) + 'px';
-        t.style.top = (st.R - st.thumbR + dy) + 'px';
+        // transform only: no layout/style recalculation on every pointermove
+        t.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0)';
     };
 
     // ---- input --------------------------------------------------------------
@@ -493,6 +495,7 @@
         this.pointers.forEach(function (_, id) { ids.push(id); });
         for (var i = 0; i < ids.length; i++) this._release(ids[i]);
         // belt and braces: guarantee nothing stays stuck
+        this.state.mask = 0;
         for (var k = 0; k < KEYS.length; k++) {
             this.holders[KEYS[k]].clear();
             this.state[KEYS[k]] = false;
@@ -530,9 +533,14 @@
 
     TouchControls.prototype._refresh = function (k) {
         var on = this.holders[k].size > 0;
+        if (on !== this.state[k]) this.state.mask += on ? 1 : -1;
         this.state[k] = on;
         var e = this.els[k];
         if (e) e.classList.toggle('on', on);
+        if (k === 'up' || k === 'down' || k === 'left' || k === 'right') {
+            var s = this.state;
+            this.els.dpad.classList.toggle('on', s.up || s.down || s.left || s.right);
+        }
     };
 
     TouchControls.prototype._updateDpad = function (pid, p, x, y) {

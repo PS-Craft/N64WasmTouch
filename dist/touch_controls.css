@@ -53,80 +53,88 @@ html.tc-active, html.tc-active body {
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
+/*
+ * On-screen controller - Apple "glass" look, tuned for a main thread that also clocks the emulator.
+ * Performance rules: no will-change / filter / backdrop-filter / :has() here, only cheap
+ * background-color + transform changes on small elements. Static shadows are painted once.
+ */
 .tc-layer {
+    --tc-o: 0.6;
+    --glass: rgba(72, 72, 78, 0.62);
+    --glass-on: rgba(150, 150, 160, 0.9);
+    --hairline: rgba(255, 255, 255, 0.34);
+    --blue: rgba(10, 132, 255, 0.82);
+    --green: rgba(48, 209, 88, 0.8);
+    --yellow: rgba(255, 214, 10, 0.82);
     position: absolute;
     inset: 0;
     z-index: 2;
-    --tc-o: 0.6;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+    font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 }
 
 .tc-haptic {
     position: absolute;
-    left: -100px;
-    top: -100px;
+    left: 0;
+    top: 0;
     width: 1px;
     height: 1px;
-    opacity: 0;
+    opacity: 0.01;
     pointer-events: none;
     overflow: hidden;
 }
 
-/* shared look */
 .tc-btn, .tc-dpad, .tc-stick-base {
     position: absolute;
     box-sizing: border-box;
     opacity: var(--tc-o);
-    transition: opacity 70ms linear, transform 70ms ease-out, background-color 70ms linear;
     pointer-events: none;      /* the layer does the hit testing */
-    will-change: transform, opacity;
+    transition: background-color 90ms ease-out, transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
 }
 .tc-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    border: 2px solid rgba(255, 255, 255, 0.55);
-    background: rgba(40, 40, 46, 0.62);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    font-weight: 600;
+    background: var(--glass);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     line-height: 1;
 }
 .tc-round { border-radius: 50%; }
 .tc-pill { border-radius: 999px; }
 
-.tc-a { background: rgba(35, 98, 220, 0.72); }
-.tc-b { background: rgba(34, 158, 84, 0.72); }
-.tc-c { background: rgba(228, 178, 20, 0.7); color: #2a2100; text-shadow: none; border-color: rgba(255, 244, 190, 0.7); }
-.tc-start { background: rgba(200, 52, 46, 0.72); }
-.tc-shoulder { background: rgba(60, 62, 74, 0.7); }
-.tc-menu { background: rgba(30, 30, 34, 0.55); border-width: 1.5px; }
+.tc-a { background: var(--blue); font-weight: 700; }
+.tc-b { background: var(--green); font-weight: 700; }
+.tc-c { background: var(--yellow); color: rgba(40, 30, 0, 0.85); border-color: rgba(255, 255, 255, 0.5); }
+.tc-start, .tc-menu { font-weight: 600; letter-spacing: 0.01em; }
 
 .tc-btn.on {
-    opacity: min(1, calc(var(--tc-o) + 0.38));
-    transform: scale(0.92);
-    border-color: #fff;
-    filter: brightness(1.35);
+    transform: scale(0.93);
+    background-color: var(--glass-on);
+    border-color: rgba(255, 255, 255, 0.85);
+    opacity: 1;
 }
+.tc-a.on { background-color: rgb(64, 156, 255); }
+.tc-b.on { background-color: rgb(90, 224, 120); }
+.tc-c.on { background-color: rgb(255, 228, 80); }
 
-/* d-pad: opaque pieces; the whole pad fades as one group via .tc-dpad opacity, so no seams */
+/* d-pad: opaque pieces; the whole pad fades as one group via the .tc-dpad opacity */
 .tc-dpad .tc-arm, .tc-dpad .tc-hub {
     position: absolute;
     box-sizing: border-box;
-    background: #34343c;
-    border: 2px solid rgba(255, 255, 255, 0.6);
-    transition: background-color 60ms linear;
+    background: #3c3c42;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    transition: background-color 90ms ease-out;
 }
-.tc-arm-up { border-radius: 14px 14px 4px 4px; }
-.tc-arm-down { border-radius: 4px 4px 14px 14px; }
-.tc-arm-left { border-radius: 14px 4px 4px 14px; }
-.tc-arm-right { border-radius: 4px 14px 14px 4px; }
+.tc-arm-up { border-radius: 14px 14px 5px 5px; }
+.tc-arm-down { border-radius: 5px 5px 14px 14px; }
+.tc-arm-left { border-radius: 14px 5px 5px 14px; }
+.tc-arm-right { border-radius: 5px 14px 14px 5px; }
 .tc-dpad .tc-hub {            /* covers the arm overlap so the cross reads as one piece */
     left: 33%;
     top: 33%;
@@ -136,22 +144,21 @@ html.tc-active, html.tc-active body {
     border-radius: 3px;
     z-index: 1;
 }
-.tc-dpad { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)); }
-.tc-dpad .tc-arm.on { background: #8e8e9c; border-color: #fff; }
-.tc-dpad:has(.tc-arm.on) { opacity: min(1, calc(var(--tc-o) + 0.3)); }
+.tc-dpad .tc-arm.on { background: #9a9aa6; border-color: #fff; }
+.tc-dpad.on { opacity: 1; }
 
 /* analog stick */
 .tc-stick-base {
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 45%, rgba(30, 30, 36, 0.5), rgba(30, 30, 36, 0.72));
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.45);
+    background: rgba(40, 40, 46, 0.62);
+    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 2px 10px rgba(0, 0, 0, 0.45);
 }
-.tc-stick-base.on { opacity: min(1, calc(var(--tc-o) + 0.25)); }
+.tc-stick-base.on { opacity: 1; }
 .tc-stick-thumb {
     position: absolute;
     border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.95), rgba(190, 192, 205, 0.9));
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+    background: radial-gradient(circle at 40% 35%, #fff, #c7c7d1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
     pointer-events: none;
 }
 
@@ -164,53 +171,4 @@ html.tc-active, html.tc-active body {
     .tc-btn, .tc-dpad, .tc-stick-base, .tc-arm { transition: none; }
 }
 
-/* ---- pause / settings panel (reuses the old #mobileButtons id) ---- */
-#mobileButtons {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    color: #fff;
-}
-#mobileButtons.tc-open { display: flex; }
-#mobileButtons .tc-panel {
-    width: min(92vw, 520px);
-    max-height: 100%;
-    overflow-y: auto;
-    background: rgba(28, 28, 34, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 20px;
-    padding: 18px 18px 14px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-    margin: auto;
-}
-#mobileButtons .tc-panel h2 {
-    font-size: 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    opacity: 0.65;
-    margin: 14px 0 8px;
-}
-#mobileButtons .tc-panel h2:first-child { margin-top: 0; }
-#mobileButtons .tc-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-#mobileButtons .tc-actions .btn { min-height: 44px; min-width: 44px; }
-#mobileButtons .tc-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    min-height: 44px;
-    font-size: 16px;
-}
-#mobileButtons .tc-row input[type="range"] { flex: 1; max-width: 55%; min-height: 32px; }
-#mobileButtons .tc-row input[type="checkbox"] { width: 26px; height: 26px; }
-#mobileButtons .tc-close { margin-top: 14px; width: 100%; min-height: 48px; font-size: 17px; }
+/* The pause / settings sheet (#mobileButtons) and the touch start screen live in apple_ui.css */

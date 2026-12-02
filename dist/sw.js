@@ -1,6 +1,6 @@
 'use strict';
 // Bump CACHE_VERSION to invalidate all cached files on next activation.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = 'n64wasm-touch-' + CACHE_VERSION;
 const CACHE_PREFIX = 'n64wasm-touch-';
 
@@ -9,6 +9,7 @@ const SHELL = [
   'index.html',
   'touch_controls.js',
   'touch_controls.css',
+  'apple_ui.css',
   'script.js',
   'input_controller.js',
   'settings.js',
@@ -80,8 +81,26 @@ self.addEventListener('fetch', (event) => {
   // Cross-origin: only the known CDN hosts; everything else (cloud save) passes through.
   if (!sameOrigin && !CDN_HOSTS.includes(url.hostname)) return;
 
+  // The WASM core, its loader, assets and icons only change together with a CACHE_VERSION bump:
+  // serve them cache-first so each launch does not re-download and re-write ~3 MB, and a
+  // half-updated js/wasm pair can never be mixed.
+  if (sameOrigin && /(n64wasm\.(js|wasm)|assets\.zip|\/icons\/)/.test(url.pathname)) {
+    event.respondWith(cacheFirst(req));
+    return;
+  }
+
   event.respondWith(staleWhileRevalidate(event, req));
 });
+
+async function cacheFirst(req) {
+  const cache = await caches.open(CACHE_NAME);
+  const key = keyFor(req.url);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  const res = await fetch(req);
+  if (res && res.ok) { try { await cache.put(key, res.clone()); } catch (e) { } }
+  return res;
+}
 
 async function staleWhileRevalidate(event, req) {
   const cache = await caches.open(CACHE_NAME);

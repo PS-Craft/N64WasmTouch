@@ -14,6 +14,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="touch_controls.css?v=1.0.0">
+    <link rel="stylesheet" href="apple_ui.css?v=1.0.0">
     <meta name="keywords" content="N64 Emulator, N64 JavaScript Emulator, WebAssembly, HTML5, Nintendo 64">
     <meta charset="UTF-8">
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
@@ -138,9 +139,11 @@
 
 <body>
     <div id="maindiv" class="container text-center">
+        <div class="ui-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <h1>
             N64 Wasm
         </h1>
+        <p class="ui-sub">Nintendo 64 in your browser</p>
         <div id="topPanel" style="display: none;">
 
             <!-- BEFORE LOAD -->
@@ -148,7 +151,7 @@
                 <button id="btnPlayGame" class="btn btn-primary mt-4" onclick="myClass.loadRom();" rv-if="data.hasRoms"
                     rv-disabled="data.moduleInitializing">Play Game</button>
                 <button id="btnUploadRom" class="btn btn-primary mt-4" onclick="myApp.uploadBrowse()"
-                        rv-disabled="data.moduleInitializing">Browse</button>
+                        rv-disabled="data.moduleInitializing"><span class="ui-desk">Browse</span><span class="ui-touch">Choose ROM file</span></button>
                 <button type="button" class="btn btn-primary mt-4" id="btnRemap" onclick="myApp.showRemapModal()">
                     Remap Buttons
                 </button>
@@ -272,7 +275,9 @@
                   </div>
             </div>
 
-            <div style="margin-top:40px;" rv-if="data.beforeEmulatorStarted">
+            <p class="ui-hint" rv-if="data.beforeEmulatorStarted">For full screen, tap Share, then Add to Home Screen.</p>
+
+            <div style="margin-top:40px;" rv-if="data.beforeEmulatorStarted" class="ui-drop">
                 <div id="dropArea" style="width: 150px; height: 150px; border: gray 1px solid;margin-left: auto;
                     color: darkgrey;margin-right: auto; border-style: dashed;">
                     <br>
@@ -326,35 +331,61 @@
         <div id="tcLayer"></div>
     </div>
 
-    <div id="mobileButtons" role="dialog" aria-label="Menu">
+    <div id="mobileButtons" role="dialog" aria-modal="true" aria-label="Paused">
         <div class="tc-panel">
-            <h2>Game</h2>
-            <div class="tc-actions">
-                <button class="btn btn-primary" onclick="myApp.newRom()">New Rom</button>
-                <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary" onclick="myApp.saveCloud()">Save Cloud</button>
-                <button rv-if="data.loggedIn | ev '==true'" class="btn btn-primary" onclick="myApp.loadCloud()" rv-disabled="data.noCloudSave">Load Cloud</button>
-                <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary" onclick="myApp.saveStateLocal()">Save State</button>
-                <button rv-if="data.loggedIn | ev '==false'" class="btn btn-primary" onclick="myApp.loadStateLocal()" rv-disabled="data.noLocalSave">Load State</button>
-                <span rv-if="data.showDoubleSpeed">
-                    <button class="btn btn-success" rv-if="data.doubleSpeed | ev '==true'" onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
-                    <button class="btn btn-primary" rv-if="data.doubleSpeed | ev '==false'" onclick="myApp.toggleDoubleSpeed()">2x Speed</button>
-                </span>
-                <button class="btn btn-primary" onclick="myApp.fullscreenMobile()">Full Screen</button>
+            <header class="ui-head">
+                <h2 class="ui-title">Menu</h2>
+                <p id="tcPerf" class="ui-status" role="status" aria-live="off"></p>
+            </header>
+
+            <div class="ui-scroll">
+                <div class="tc-actions">
+                    <button class="ui-tile ui-tile-danger" onclick="myApp.newRom()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v9M8 8.5l4-4 4 4M5 15.5v1a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-1"/></svg>
+                        <span>New ROM</span></button>
+                    <button rv-if="data.loggedIn | ev '==true'" class="ui-tile" onclick="myApp.saveCloud()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.5 4.5 0 0 1 0 9H7zM12 9.5v6M9.5 12.5l2.5 3 2.5-3"/></svg>
+                        <span>Save to cloud</span></button>
+                    <button rv-if="data.loggedIn | ev '==true'" class="ui-tile" onclick="myApp.loadCloud()" rv-disabled="data.noCloudSave">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 9.5a4.5 4.5 0 0 1 0 9H7zM12 15.5v-6M9.5 12.5l2.5-3 2.5 3"/></svg>
+                        <span>Load from cloud</span></button>
+                    <button rv-if="data.loggedIn | ev '==false'" class="ui-tile" onclick="myApp.saveStateLocal()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5A1.5 1.5 0 0 1 6.5 5H16l3 3v9.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 17.5v-11zM8.5 5v4h6V5M8.5 19v-5h7v5"/></svg>
+                        <span>Save state</span></button>
+                    <button rv-if="data.loggedIn | ev '==false'" class="ui-tile" onclick="myApp.loadStateLocal()" rv-disabled="data.noLocalSave">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5A1.5 1.5 0 0 1 6 7h3.2l1.6 1.8H18a1.5 1.5 0 0 1 1.5 1.5V17A1.5 1.5 0 0 1 18 18.5H6A1.5 1.5 0 0 1 4.5 17V8.5zM12 16v-4.5M10 13.5l2-2 2 2"/></svg>
+                        <span>Load state</span></button>
+                    <span rv-if="data.showDoubleSpeed" class="ui-contents">
+                        <button class="ui-tile ui-tile-on" rv-if="data.doubleSpeed | ev '==true'" onclick="myApp.toggleDoubleSpeed()" aria-pressed="true">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5v11l7-5.5-7-5.5zM12 6.5v11l7-5.5-7-5.5z"/></svg>
+                            <span>2x speed, on</span></button>
+                        <button class="ui-tile" rv-if="data.doubleSpeed | ev '==false'" onclick="myApp.toggleDoubleSpeed()" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5v11l7-5.5-7-5.5zM12 6.5v11l7-5.5-7-5.5z"/></svg>
+                            <span>2x speed</span></button>
+                    </span>
+                    <button class="ui-tile" onclick="myApp.fullscreenMobile()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a2 2 0 0 0-2 2V9M15 4.5h2.5a2 2 0 0 1 2 2V9M9 19.5H6.5a2 2 0 0 1-2-2V15M15 19.5h2.5a2 2 0 0 0 2-2V15"/></svg>
+                        <span>Full screen</span></button>
+                </div>
+
+                <h3 class="ui-group-title">Touch controls</h3>
+                <div class="ui-group">
+                    <label class="tc-row"><span>Opacity</span>
+                        <input type="range" id="tcOpacity" min="0.2" max="1" step="0.05"></label>
+                    <label class="tc-row"><span>Size</span>
+                        <input type="range" id="tcScale" min="0.7" max="1.2" step="0.05"></label>
+                    <label class="tc-row"><span>Haptic feedback</span>
+                        <input type="checkbox" id="tcHaptics" role="switch"></label>
+                    <label class="tc-row"><span>Floating analog stick</span>
+                        <input type="checkbox" id="tcFloating" role="switch"></label>
+                    <label class="tc-row"><span>Hide on-screen controls</span>
+                        <input type="checkbox" id="tcHidden" role="switch"></label>
+                </div>
             </div>
 
-            <h2>Touch controls</h2>
-            <label class="tc-row"><span>Opacity</span>
-                <input type="range" id="tcOpacity" min="0.2" max="1" step="0.05"></label>
-            <label class="tc-row"><span>Size</span>
-                <input type="range" id="tcScale" min="0.7" max="1.2" step="0.05"></label>
-            <label class="tc-row"><span>Haptic feedback</span>
-                <input type="checkbox" id="tcHaptics"></label>
-            <label class="tc-row"><span>Floating analog stick</span>
-                <input type="checkbox" id="tcFloating"></label>
-            <label class="tc-row"><span>Hide on-screen controls</span>
-                <input type="checkbox" id="tcHidden"></label>
-
-            <button type="button" class="btn btn-success tc-close" onclick="myApp.hideMobileMenu()">Resume</button>
+            <footer class="ui-foot">
+                <button type="button" class="tc-close" onclick="myApp.hideMobileMenu()">Resume</button>
+            </footer>
         </div>
     </div>
 

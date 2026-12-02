@@ -1,0 +1,396 @@
+/*
+ * N64 Wasm Touch - Apple-style UI for touch devices: pause sheet (#mobileButtons) and start screen.
+ * Desktop (mouse) layout is untouched: everything below is scoped to #mobileButtons or to
+ * (pointer: coarse) and (hover: none) media queries.
+ * Performance: the sheet is only visible while the emulator is paused (AudioContext suspended),
+ * so blur is affordable; animation uses transform + opacity only.
+ */
+
+:root {
+    --ui-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    --ui-round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+    --ui-blue: #0a84ff;
+    --ui-green: #30d158;
+    --ui-red: #ff453a;
+    --ui-bg: #000;
+    --ui-sheet: rgba(28, 28, 30, 0.82);
+    --ui-sheet-solid: #1c1c1e;
+    --ui-cell: rgba(118, 118, 128, 0.24);
+    --ui-tile: rgba(118, 118, 128, 0.24);
+    --ui-tile-active: rgba(118, 118, 128, 0.42);
+    --ui-sep: rgba(84, 84, 88, 0.6);
+    --ui-label: #fff;
+    --ui-label2: rgba(235, 235, 245, 0.6);
+    --ui-track: rgba(120, 120, 128, 0.32);
+    --ui-scrim: rgba(0, 0, 0, 0.45);
+    --ui-edge: rgba(255, 255, 255, 0.12);
+}
+@media (prefers-color-scheme: light) {
+    :root:not([data-darkmode="true"]) {
+        --ui-blue: #007aff;
+        --ui-green: #34c759;
+        --ui-red: #ff3b30;
+        --ui-bg: #f2f2f7;
+        --ui-sheet: rgba(242, 242, 247, 0.82);
+        --ui-sheet-solid: #f2f2f7;
+        --ui-cell: #fff;
+        --ui-tile: #fff;
+        --ui-tile-active: #e5e5ea;
+        --ui-sep: rgba(60, 60, 67, 0.29);
+        --ui-label: #000;
+        --ui-label2: rgba(60, 60, 67, 0.6);
+        --ui-track: rgba(120, 120, 128, 0.2);
+        --ui-scrim: rgba(0, 0, 0, 0.25);
+        --ui-edge: rgba(0, 0, 0, 0.08);
+    }
+}
+
+/* ---------- pause sheet ---------- */
+#mobileButtons {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--ui-scrim);
+    touch-action: pan-y;
+    color: var(--ui-label);
+    font-family: var(--ui-font);
+    font-size: 17px;
+    line-height: 1.29;
+    letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+}
+#mobileButtons.tc-open { display: flex; animation: ui-fade 220ms ease-out both; }
+#mobileButtons *, #mobileButtons *::before, #mobileButtons *::after { box-sizing: border-box; }
+
+#mobileButtons .tc-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 560px);
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ui-sheet);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+    border-radius: 28px;
+    box-shadow: 0 0 0 0.5px var(--ui-edge), 0 24px 70px rgba(0, 0, 0, 0.45);
+    animation: ui-sheet 300ms cubic-bezier(0.32, 1.25, 0.5, 1) both;
+}
+@keyframes ui-sheet {
+    from { transform: translateY(28px) scale(0.96); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+@keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
+
+#mobileButtons .ui-head { padding: 22px 24px 8px; text-align: center; flex: none; }
+#mobileButtons .ui-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; color: var(--ui-label); }
+#mobileButtons .ui-status {
+    margin: 4px 0 0;
+    min-height: 16px;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: -0.01em;
+    color: var(--ui-label2);
+    font-variant-numeric: tabular-nums;
+}
+#mobileButtons .ui-status:empty { visibility: hidden; }
+
+#mobileButtons .ui-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: 8px 20px 12px;
+}
+
+/* action tiles */
+#mobileButtons .tc-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#mobileButtons .ui-contents { display: contents; }
+#mobileButtons .ui-tile {
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin: 0;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ui-tile);
+    color: var(--ui-label);
+    font: inherit;
+    font-weight: 500;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 120ms ease-out, transform 160ms ease-out;
+}
+#mobileButtons .ui-tile svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: var(--ui-blue);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#mobileButtons .ui-tile span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mobileButtons .ui-tile:active { background: var(--ui-tile-active); transform: scale(0.98); }
+#mobileButtons .ui-tile:disabled { opacity: 0.35; pointer-events: none; }
+#mobileButtons .ui-tile-danger { color: var(--ui-red); }
+#mobileButtons .ui-tile-danger svg { stroke: var(--ui-red); }
+#mobileButtons .ui-tile-on { background: var(--ui-blue); color: #fff; }
+#mobileButtons .ui-tile-on svg { stroke: #fff; }
+#mobileButtons .ui-tile-on:active { background: var(--ui-blue); filter: none; opacity: 0.85; }
+
+/* grouped inset list */
+#mobileButtons .ui-group-title {
+    margin: 24px 16px 6px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--ui-label2);
+    text-transform: none;
+}
+#mobileButtons .ui-group { background: var(--ui-cell); border-radius: 14px; overflow: hidden; }
+#mobileButtons .tc-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 16px;
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--ui-label);
+}
+#mobileButtons .tc-row + .tc-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 0.5px;
+    background: var(--ui-sep);
+}
+
+/* iOS switch (restyled checkbox) */
+#mobileButtons input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: none;
+    width: 51px;
+    height: 31px;
+    margin: 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--ui-track);
+    cursor: pointer;
+    transition: background-color 220ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+#mobileButtons input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.1);
+    transition: transform 260ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+#mobileButtons input[type="checkbox"]:checked { background: var(--ui-green); }
+#mobileButtons input[type="checkbox"]:checked::after { transform: translateX(20px); }
+
+/* iOS slider */
+#mobileButtons input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 1 52%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#mobileButtons input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--ui-track); }
+#mobileButtons input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--ui-track); }
+#mobileButtons input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -12px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.1);
+}
+#mobileButtons input[type="range"]::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+}
+
+/* footer with the primary action */
+#mobileButtons .ui-foot { flex: none; padding: 8px 20px 20px; }
+#mobileButtons .tc-close {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ui-blue);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 120ms ease-out, transform 160ms ease-out;
+}
+#mobileButtons .tc-close:active { opacity: 0.8; transform: scale(0.99); }
+
+#mobileButtons button:focus-visible,
+#mobileButtons input:focus-visible {
+    outline: 3px solid var(--ui-blue);
+    outline-offset: 2px;
+}
+
+/* phones and narrow portrait: single column tiles, tighter chrome */
+@media (max-width: 520px) {
+    #mobileButtons { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); align-items: flex-end; }
+    #mobileButtons .tc-panel { border-radius: 24px; }
+    #mobileButtons .tc-actions { grid-template-columns: 1fr; gap: 8px; }
+    #mobileButtons .ui-tile { min-height: 52px; }
+    #mobileButtons .ui-head { padding-top: 18px; }
+    #mobileButtons .ui-scroll { padding-left: 16px; padding-right: 16px; }
+    #mobileButtons .ui-foot { padding: 8px 16px 16px; }
+}
+/* short landscape viewports: the list scrolls, header and Resume stay in reach */
+@media (max-height: 520px) {
+    #mobileButtons { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); align-items: center; }
+    #mobileButtons .tc-panel { width: min(100%, 640px); }
+    #mobileButtons .ui-head { padding: 12px 20px 4px; }
+    #mobileButtons .ui-title { font-size: 17px; }
+    #mobileButtons .tc-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #mobileButtons .ui-tile { min-height: 48px; padding: 6px 12px; }
+    #mobileButtons .ui-group-title { margin-top: 16px; }
+    #mobileButtons .ui-foot { padding: 6px 20px 12px; }
+    #mobileButtons .tc-close { min-height: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #mobileButtons.tc-open, #mobileButtons .tc-panel { animation: none; }
+    #mobileButtons .ui-tile, #mobileButtons .tc-close, #mobileButtons input[type="checkbox"],
+    #mobileButtons input[type="checkbox"]::after { transition: none; }
+}
+
+/* ---------- start screen (before a ROM is chosen), touch devices only ---------- */
+.ui-mark, .ui-sub, .ui-hint, .ui-touch { display: none; }
+
+@media (pointer: coarse) and (hover: none) {
+    html:not(.tc-active), html:not(.tc-active) body {
+        background: var(--ui-bg);
+        color: var(--ui-label);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: antialiased;
+    }
+    html:not(.tc-active) #maindiv {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        max-width: 480px;
+        padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
+    html:not(.tc-active) #maindiv h1 {
+        margin: 20px 0 0;
+        font-family: var(--ui-round);
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ui-label);
+    }
+    html:not(.tc-active) .ui-mark { display: flex; gap: 7px; }
+    .ui-mark i { display: block; width: 14px; height: 14px; border-radius: 50%; }
+    .ui-mark i:nth-child(1) { background: #0a84ff; }
+    .ui-mark i:nth-child(2) { background: #30d158; }
+    .ui-mark i:nth-child(3) { background: #ffd60a; }
+    .ui-mark i:nth-child(4) { background: #ff453a; }
+    html:not(.tc-active) .ui-sub { display: block; margin: 6px 0 0; font-size: 17px; color: var(--ui-label2); }
+    html:not(.tc-active) .ui-hint { display: block; text-align: center; margin: 28px auto 0; font-size: 13px; line-height: 1.4; color: var(--ui-label2); max-width: 300px; }
+    html:not(.tc-active) .ui-desk { display: none; }
+    html:not(.tc-active) .ui-touch { display: inline; }
+    html:not(.tc-active) .ui-drop, html:not(.tc-active) #dropArea { display: none !important; }
+
+    html:not(.tc-active) #topPanel { width: 100%; }
+    html:not(.tc-active) #topPanel .btn {
+        font-family: var(--ui-font);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.022em;
+        border: 0;
+        border-radius: 14px;
+        min-height: 50px;
+        padding: 12px 20px;
+        box-shadow: none;
+        margin-top: 12px !important;
+    }
+    html:not(.tc-active) #btnUploadRom {
+        display: block;
+        width: 100%;
+        min-height: 56px;
+        margin-top: 36px !important;
+        background: var(--ui-blue);
+        color: #fff;
+        font-size: 19px;
+    }
+    html:not(.tc-active) #btnPlayGame { display: block; width: 100%; background: var(--ui-blue); color: #fff; margin-top: 36px !important; }
+    html:not(.tc-active) #btnPlayGame ~ #btnUploadRom { background: var(--ui-tile); color: var(--ui-blue); margin-top: 12px !important; }
+    html:not(.tc-active) #btnRemap, html:not(.tc-active) #topPanel .btn-secondary {
+        background: transparent;
+        color: var(--ui-blue);
+    }
+    html:not(.tc-active) #topPanel .btn:disabled { opacity: 0.4; }
+    html:not(.tc-active) #topPanel .btn:focus-visible { outline: 3px solid var(--ui-blue); outline-offset: 2px; box-shadow: none; }
+    html:not(.tc-active) #topPanel .form-control {
+        background: var(--ui-cell);
+        color: var(--ui-label);
+        border: 0;
+        border-radius: 12px;
+        min-height: 48px;
+        font-size: 17px;
+    }
+    html:not(.tc-active) #topPanel .form-group { width: 100% !important; }
+    html:not(.tc-active) .github-link, html:not(.tc-active) .github-link:hover, html:not(.tc-active) .githubSvg { color: var(--ui-label2); font-weight: 400; font-size: 13px; }
+    html:not(.tc-active) .githubSvg { width: 16px; height: 16px; }
+}
