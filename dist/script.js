@@ -117,6 +117,7 @@ class MyClass {
 
         this.setupDragDropRom();
         this.detectMobile();
+        this.reportPreviousCrash();
         this.setupLogin();
         this.createDB();
         this.retrieveSettings();
@@ -158,7 +159,7 @@ class MyClass {
 
 
     processPrintStatement(text) {
-        console.log(text);
+        if (window.N64_DEBUG) console.log(text); //core prints a lot; keep the main thread free
 
         //emulator has started event
         if (text.includes('mupen64plus: Starting R4300 emulator: Cached Interpreter')) {
@@ -209,6 +210,13 @@ class MyClass {
             this.mobileMode = true;
         else
             this.mobileMode = false;
+
+        //the FPS overlay creates, uploads and deletes a GL texture every frame - too costly on iPad;
+        //the pause menu shows performance info instead (a stored user preference still wins)
+        try {
+            if (this.mobileMode && localStorage.getItem('n64wasm-showfps') === null)
+                this.rivetsData.showFPS = false;
+        } catch (e) { }
     }
 
     toggleDoubleSpeed(){
@@ -233,12 +241,15 @@ class MyClass {
         else
         {
             await this.writeAssets();
-            FS.writeFile('custom.v64',byteArray);
+            FS.writeFile('custom.v64', byteArray, { canOwn: true }); //canOwn: no 64 MB slice copy
             this.beforeRun();
             this.WriteConfigFile();
             this.initAudio(); //need to initAudio before next call for iOS to work
             await this.LoadSram();
             Module.callMain(['custom.v64']);
+            byteArray = null;
+            try { FS.unlink('custom.v64'); } catch (e) { } //the core copied the ROM; frees ~64 MB of heap
+            this.startCrashWatch();
             this.findInDatabase();
             this.configureEmulator();
             $('#canvasDiv').show();
@@ -281,6 +292,32 @@ class MyClass {
             }
             oReq.send();
         });
+    }
+
+    //iOS kills tabs that use too much memory without any JS event. Leave a breadcrumb so the next launch can say so,
+    //and surface a lost WebGL context instead of showing a silent black screen.
+    startCrashWatch() {
+        if (this.crashWatch) return;
+        this.crashWatch = true;
+        let set = (v) => { try { localStorage.setItem('n64-run', v); } catch (e) { } };
+        set('fg');
+        document.addEventListener('visibilitychange', () => set(document.hidden ? 'bg' : 'fg'));
+        window.addEventListener('pagehide', (e) => { if (!e.persisted) set('ok'); });
+        let canvas = document.getElementById('canvas');
+        if (canvas) canvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            toastr.error('Graphics were interrupted by the system. Tap here to reload.', '', { timeOut: 0, extendedTimeOut: 0, onclick: () => location.reload() });
+        }, false);
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+    }
+
+    reportPreviousCrash() {
+        try {
+            if (localStorage.getItem('n64-run') === 'fg') {
+                setTimeout(() => toastr.warning('Safari closed the page last time, most likely because the device ran low on memory. Close other tabs and apps for a more stable game.', '', { timeOut: 12000 }), 800);
+            }
+            localStorage.setItem('n64-run', 'ok');
+        } catch (e) { }
     }
 
     async initAudio() {
@@ -1253,11 +1290,19 @@ class MyClass {
     //the core is clocked by the audio callback, so suspending the AudioContext pauses the game
     //(also stops the main thread from compositing a blurred menu over a running WebGL canvas)
     pauseEmulation() {
-        try { if (this.audioContext && this.audioContext.state === 'running') this.audioContext.suspend(); } catch (e) { }
+        try {
+            if (this.audioContext && this.audioContext.state === 'running') this.audioContext.suspend();
+            //the core only skips frames while its audio buffer is reported as (nearly) full (>= 5000), and it is driven by
+            //requestAnimationFrame, so the audio callback stopping is not enough - report a full buffer to freeze it
+            if (this.setRemainingAudio) this.setRemainingAudio(1000000);
+        } catch (e) { }
     }
 
     resumeEmulation() {
-        try { if (this.audioContext && this.audioContext.state !== 'running') this.audioContext.resume().catch(() => { }); } catch (e) { }
+        try {
+            if (this.setRemainingAudio) this.setRemainingAudio(0);
+            if (this.audioContext && this.audioContext.state !== 'running') this.audioContext.resume().catch(() => { });
+        } catch (e) { }
     }
 
     hideMobileMenu() {
